@@ -538,10 +538,11 @@ class EventProcessor extends BaseController
 
 		// eBrevet options, if any were set for the region, event or controls
 		$ebrevetOptions = new \App\Libraries\EbrevetOptions();
+		$stored = $ebrevetOptions->publish_input($route_event['event'] ?? []);
 		return $ebrevetOptions->publish(
 			$published,
-			$route_event['region_ebrevet_options'] ?? [],
-			$route_event['event_ebrevet_options'] ?? [],
+			$route_event['region_ebrevet_options'] ?? $stored['region_ebrevet_options'],
+			$route_event['event_ebrevet_options'] ?? $stored['event_ebrevet_options'],
 			$route_event['control_ebrevet_options'] ?? []
 		);
 	}

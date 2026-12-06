@@ -49,8 +49,8 @@ class RideOptions
 		'start_codes_disabled' => 'Disable start codes',
 	];
 
-	// Key of the resolved options in the published event JSON. eBrevet reads it.
-	const PUBLISHED_KEY = 'ebrevet_options';
+	// Key of the resolved options in the published event JSON.
+	const PUBLISHED_KEY = 'ride_options';
 
 	// The joined event row selects event.* and region.*, so a column of the
 	// same name in both tables would hide the event's value. select_sql()

@@ -22,6 +22,7 @@ namespace App\Controllers;
 
 use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
+use App\Libraries\EventDirectory;
 use DateTimeZone;
 use Psr\Log\LoggerInterface;
 
@@ -232,6 +233,31 @@ class EventLister extends EventProcessor
 		$this->viewData['underway_events_table'] = $this->make_event_table($club, $all_events, 'underway');
 
 		return $this->load_view('regional_events', $club_acp_code);
+	}
+
+	public function all_events()
+	{
+
+		try {
+			$all_events = $this->eventModel->getAllEvents();
+			$clubs = EventDirectory::byClub($all_events, new \DateTime());
+
+			foreach ($clubs as &$club) {
+				$club_events = array_merge($club[EventDirectory::UPCOMING], $club[EventDirectory::UNDERWAY], $club[EventDirectory::COMPLETED]);
+				$club['event_timezone'] = EventDirectory::timezone($club_events[0]);
+				$club['future_events_table'] = $this->make_event_table($club, $club[EventDirectory::UPCOMING]);
+				$club['underway_events_table'] = $this->make_event_table($club, $club[EventDirectory::UNDERWAY]);
+				$club['past_events_table'] = $this->make_event_table($club, $club[EventDirectory::COMPLETED]);
+			}
+			unset($club);
+
+			$this->viewData['title'] = 'All Events';
+			$this->viewData['clubs'] = $clubs;
+
+			return $this->load_view('all_events');
+		} catch (\Exception $e) {
+			$this->die_exception($e);
+		}
 	}
 
 	public function eventful_regions()

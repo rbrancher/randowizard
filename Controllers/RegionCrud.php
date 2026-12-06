@@ -139,13 +139,8 @@ class RegionCrud extends BaseController
 
         $crud->setTexteditor(['region_description']);
 
-        // eBrevet options, stored as JSON, edited as separate form fields
-        $ebrevetOptions = new \App\Libraries\EbrevetOptions();
-        $crud->displayAs('ebrevet_options', 'eBrevet Options');
-        $crud->callbackAddField('ebrevet_options', fn() => $ebrevetOptions->form_html(null));
-        $crud->callbackEditField('ebrevet_options', fn($value) => $ebrevetOptions->form_html($value));
-        $crud->callbackBeforeInsert(fn($s) => $ebrevetOptions->before_save($s));
-        $crud->callbackBeforeUpdate(fn($s) => $ebrevetOptions->before_save($s));
+        // Ride options: one nullable column each, blank means not set
+        (new \App\Libraries\RideOptions())->add_crud_fields($crud);
 
 
         $output = $crud->render();

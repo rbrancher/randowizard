@@ -536,14 +536,14 @@ class EventProcessor extends BaseController
 			'controls'
 		);
 
-		// eBrevet options, if any were set for the region, event or controls
-		$ebrevetOptions = new \App\Libraries\EbrevetOptions();
-		$stored = $ebrevetOptions->publish_input($route_event['event'] ?? []);
-		return $ebrevetOptions->publish(
+		// Ride options, if any were set for the region, event or controls
+		$rideOptions = new \App\Libraries\RideOptions();
+		$stored = $rideOptions->publish_input($route_event['event'] ?? []);
+		return $rideOptions->publish(
 			$published,
-			$route_event['region_ebrevet_options'] ?? $stored['region_ebrevet_options'],
-			$route_event['event_ebrevet_options'] ?? $stored['event_ebrevet_options'],
-			$route_event['control_ebrevet_options'] ?? []
+			$route_event['region_ride_options'] ?? $stored['region_ride_options'],
+			$route_event['event_ride_options'] ?? $stored['event_ride_options'],
+			$route_event['control_ride_options'] ?? []
 		);
 	}
 

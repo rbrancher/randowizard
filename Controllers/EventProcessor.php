@@ -274,6 +274,9 @@ class EventProcessor extends BaseController
 			$controls_extra[] = compact('open_datetime', 'close_datetime', 'lat', 'long');
 		}
 
+		// Ride options set in the control descriptions, keyed like $controls
+		$route_event['control_ride_options'] = (new \App\Libraries\RideOptions())->control_options($route_controles);
+
 		// More Event Data
 
 		$start_city = $event['start_city'];

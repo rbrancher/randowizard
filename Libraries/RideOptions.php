@@ -42,6 +42,10 @@ class RideOptions
 		'start_codes_disabled' => 'bool',
 	];
 
+	// Options that may also be set on a single control. Start codes apply
+	// to the whole ride, so they are set for the region or event only.
+	const CONTROL_OPTIONS = ['proximity_radius', 'ignore_open_close_times'];
+
 	// option name => label on the organizer's editing form
 	const LABELS = [
 		'proximity_radius' => 'Proximity radius (m)',
@@ -81,13 +85,14 @@ class RideOptions
 
 	// Per option: the control value if set, else the event value, else the
 	// region value. Options set at no level are absent. Invalid entries are
-	// ignored at every level.
+	// ignored at every level, as are control values of options that are not
+	// CONTROL_OPTIONS.
 	public function resolve($region = [], $event = [], $control = [])
 	{
 		return array_merge(
 			$this->valid_options($region),
 			$this->valid_options($event),
-			$this->valid_options($control)
+			array_intersect_key($this->valid_options($control), array_flip(self::CONTROL_OPTIONS))
 		);
 	}
 
@@ -127,6 +132,55 @@ class RideOptions
 			if ($value !== null) $options[$name] = $value;
 		}
 		return $options;
+	}
+
+	// Options set by the hashtag attributes of a Ride with GPS control
+	// description (Rwgps::parse_description()), for example
+	// #proximity_radius=800 #ignore_open_close_times=yes. Attributes that
+	// are not CONTROL_OPTIONS, and invalid values, are ignored.
+	public function from_attributes($attributes)
+	{
+		$options = [];
+		if (!is_array($attributes)) return $options;
+		foreach (self::CONTROL_OPTIONS as $name) {
+			if (!array_key_exists($name, $attributes)) continue;
+			$value = $this->attribute_value(self::OPTIONS[$name], $attributes[$name]);
+			if ($value !== null) $options[$name] = $value;
+		}
+		return $options;
+	}
+
+	// One warning per option attribute with an invalid value, for the
+	// route's control warnings.
+	public function attribute_warnings($attributes, $controle_num)
+	{
+		$warnings = [];
+		if (!is_array($attributes)) return $warnings;
+		foreach (self::CONTROL_OPTIONS as $name) {
+			if (!array_key_exists($name, $attributes)) continue;
+			$type = self::OPTIONS[$name];
+			if ($this->attribute_value($type, $attributes[$name]) !== null) continue;
+			$value = is_scalar($attributes[$name]) ? (string)$attributes[$name] : '';
+			$expected = ($type == 'bool') ? 'yes or no' : 'a positive whole number of metres';
+			$warnings[] = "Invalid value '$value' for attribute '$name' of controle $controle_num; must be $expected.";
+		}
+		return $warnings;
+	}
+
+	// Control options of a route's controls (as Rwgps::extract_controles()
+	// returns them), keyed by position in the list, for publish(). Controls
+	// with no options are left out.
+	public function control_options($controles)
+	{
+		$control_options = [];
+		if (!is_array($controles)) return $control_options;
+		$i = 0;
+		foreach ($controles as $c) {
+			$options = $this->from_attributes($c['attributes'] ?? []);
+			if (!empty($options)) $control_options[$i] = $options;
+			$i++;
+		}
+		return $control_options;
 	}
 
 	// SQL select list adding the region's and the event's option columns to
@@ -246,6 +300,27 @@ class RideOptions
 			case 'bool':
 				if ($value === true || $value === 1) return true;
 				if ($value === false || $value === 0) return false;
+				return null;
+		}
+		return null;
+	}
+
+	// A control description value as an option value of $type, or null if
+	// invalid. A radius is a positive whole number of metres; a flag is
+	// yes/no, true/false or 1/0, in any case.
+	private function attribute_value($type, $value)
+	{
+		if (!is_string($value)) return null;
+		$value = strtolower(trim($value));
+		switch ($type) {
+			case 'radius':
+				if (!ctype_digit($value)) return null;
+				$digits = ltrim($value, '0');
+				if ($digits === '' || strlen($digits) > 9) return null;
+				return (int)$digits;
+			case 'bool':
+				if (in_array($value, ['yes', 'true', '1'], true)) return true;
+				if (in_array($value, ['no', 'false', '0'], true)) return false;
 				return null;
 		}
 		return null;

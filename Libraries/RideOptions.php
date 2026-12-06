@@ -42,6 +42,10 @@ class RideOptions
 		'start_codes_disabled' => 'bool',
 	];
 
+	// Options that may also be set on a single control. Start codes apply
+	// to the whole ride, so they are set for the region or event only.
+	const CONTROL_OPTIONS = ['proximity_radius', 'ignore_open_close_times'];
+
 	// option name => label on the organizer's editing form
 	const LABELS = [
 		'proximity_radius' => 'Proximity radius (m)',
@@ -81,13 +85,14 @@ class RideOptions
 
 	// Per option: the control value if set, else the event value, else the
 	// region value. Options set at no level are absent. Invalid entries are
-	// ignored at every level.
+	// ignored at every level, as are control values of options that are not
+	// CONTROL_OPTIONS.
 	public function resolve($region = [], $event = [], $control = [])
 	{
 		return array_merge(
 			$this->valid_options($region),
 			$this->valid_options($event),
-			$this->valid_options($control)
+			array_intersect_key($this->valid_options($control), array_flip(self::CONTROL_OPTIONS))
 		);
 	}
 
@@ -131,15 +136,15 @@ class RideOptions
 
 	// Options set by the hashtag attributes of a Ride with GPS control
 	// description (Rwgps::parse_description()), for example
-	// #proximity_radius=800 #start_codes_disabled=yes. Attributes that are
-	// not option names, and invalid values, are ignored.
+	// #proximity_radius=800 #ignore_open_close_times=yes. Attributes that
+	// are not CONTROL_OPTIONS, and invalid values, are ignored.
 	public function from_attributes($attributes)
 	{
 		$options = [];
 		if (!is_array($attributes)) return $options;
-		foreach (self::OPTIONS as $name => $type) {
+		foreach (self::CONTROL_OPTIONS as $name) {
 			if (!array_key_exists($name, $attributes)) continue;
-			$value = $this->attribute_value($type, $attributes[$name]);
+			$value = $this->attribute_value(self::OPTIONS[$name], $attributes[$name]);
 			if ($value !== null) $options[$name] = $value;
 		}
 		return $options;
@@ -151,8 +156,9 @@ class RideOptions
 	{
 		$warnings = [];
 		if (!is_array($attributes)) return $warnings;
-		foreach (self::OPTIONS as $name => $type) {
+		foreach (self::CONTROL_OPTIONS as $name) {
 			if (!array_key_exists($name, $attributes)) continue;
+			$type = self::OPTIONS[$name];
 			if ($this->attribute_value($type, $attributes[$name]) !== null) continue;
 			$value = is_scalar($attributes[$name]) ? (string)$attributes[$name] : '';
 			$expected = ($type == 'bool') ? 'yes or no' : 'a positive whole number of metres';

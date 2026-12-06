@@ -60,7 +60,7 @@
         public function __construct(){
 			// parent::__construct();
 			// Ride options may be set per control in the description
-			$this->valid_controle_keys=array_merge($this->valid_controle_keys, array_keys(RideOptions::OPTIONS));
+			$this->valid_controle_keys=array_merge($this->valid_controle_keys, RideOptions::CONTROL_OPTIONS);
 		}
 	 
 	public function get_route($route_id, $auto_fetch=true){

@@ -22,6 +22,7 @@
 namespace App\Models;
 
 use CodeIgniter\Model;
+use App\Libraries\EventDirectory;
 
 class Event extends Model
 {
@@ -80,6 +81,22 @@ class Event extends Model
         return $q->getResultArray();
     }
 
+    public function getAllEvents()
+    {
+
+        $sql =
+            "SELECT event.id as event_id, event.*, region.*,
+            s1.code as start_state, s2.code as region_state,
+            event_timezone_name as timezone_name
+            from event, region, state as s1, state as s2
+            WHERE event.region_id=region.id and
+            s1.id=event.start_state_id and
+            s2.id=region.state_id
+            order by start_datetime";
+        $q = $this->query($sql);
+        return $q->getResultArray();
+    }
+
     public function getEventCode($event)
     {
         $local_event_id = $event['event_id'];
@@ -129,26 +146,7 @@ class Event extends Model
 
 
     private function duration($distance_km){
-        $speed_limits=[
-            ['d'=>200, 'min'=>15, 'max'=>34],
-            ['d'=>400, 'min'=>15, 'max'=>32],
-            ['d'=>600, 'min'=>15, 'max'=>30],
-            ['d'=>1000, 'min'=>11.428, 'max'=>28],
-            ['d'=>1300, 'min'=>13.333, 'max'=>26],
-            ['d'=>1E99, 'min'=>200/24, 'max'=>30]
-        ];
-        $prev=0;
-        $close=0;
-        foreach($speed_limits as $limit){
-            $segment=min($distance_km,$limit['d']) - $prev;
-            $close+=($segment)/$limit['min'];
-            $prev+=$segment;
-            if($distance_km<$limit['d']) break;
-        }
-
-        $minutes = floor($close * 60);
-
-        return new \DateInterval("PT" . $minutes . "M");
+        return EventDirectory::cutoffDuration($distance_km);
     }
 
     public function isUnderwayQ($event){

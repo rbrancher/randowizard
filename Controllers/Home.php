@@ -23,6 +23,7 @@ namespace App\Controllers;
 use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
 use Psr\Log\LoggerInterface;
+use App\Libraries\EventDirectory;
 
 require_once(APPPATH . 'Libraries/Secret/Secrets.php');  // for Bike Captcha
 
@@ -51,6 +52,13 @@ class Home extends BaseController
     {
 
         // $this->viewData['eventful_regions'] = $this->regionModel->hasEvents();
+
+        try {
+            $this->viewData['next_events'] =
+                EventDirectory::nextUpcoming($this->eventModel->getAllEvents(), new \DateTime(), 5);
+        } catch (\Exception $e) {
+            $this->viewData['next_events'] = [];  // never let the event preview break the homepage
+        }
 
         if ($this->session->get('logged_in')) {
             return $this->load_view(['hero']); // , 'eventful_regions']);

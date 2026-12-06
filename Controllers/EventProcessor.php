@@ -512,7 +512,7 @@ class EventProcessor extends BaseController
 		$event_id = $event_code;  // published event ID is two part code
 		$name = $event_name;
 		$type = $event_type;
-		return compact(
+		$published = compact(
 			'event_id',
 			'name',
 			'distance',
@@ -534,6 +534,15 @@ class EventProcessor extends BaseController
 			'organizer_phone',
 			'start_time_window',
 			'controls'
+		);
+
+		// eBrevet options, if any were set for the region, event or controls
+		$ebrevetOptions = new \App\Libraries\EbrevetOptions();
+		return $ebrevetOptions->publish(
+			$published,
+			$route_event['region_ebrevet_options'] ?? [],
+			$route_event['event_ebrevet_options'] ?? [],
+			$route_event['control_ebrevet_options'] ?? []
 		);
 	}
 
